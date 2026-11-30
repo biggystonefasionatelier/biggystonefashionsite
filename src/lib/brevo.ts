@@ -256,8 +256,8 @@ export async function sendWelcomeEmail(params: {
        stacks the more friends you refer — use it anytime by entering your code
        (<strong>${params.referralCode}</strong>) as a discount code at checkout.</p>
        <p><a href="${whatsappShareHref}" style="display:inline-block;padding:10px 20px;background:#25D366;color:#fff;text-decoration:none;border-radius:999px;">Share on WhatsApp</a></p>
-       <p style="margin-top:8px;font-size:13px;color:#666;">Or copy your link:<br>
-       <a href="${referralLink}" style="word-break:break-all;">${referralLink}</a></p>
+       <p style="margin-top:8px;font-size:13px;color:#666;">Or copy your link:</p>
+       <p style="word-break:break-all;background:#f5f5f5;border-radius:8px;padding:10px 12px;font-family:monospace;font-size:13px;">${referralLink}</p>
        <p style="margin-top:24px;">With love,<br>Faith, Founder — Biggystone Fashion Atelier</p>
      </div>`
   );
@@ -342,8 +342,8 @@ export async function sendReferralProgramAnnouncementEmail(params: {
        <p>Your code:</p>
        <p style="font-size:18px;font-weight:bold;letter-spacing:1px;">${params.referralCode}</p>
        <p><a href="${whatsappShareHref}" style="display:inline-block;padding:10px 20px;background:#25D366;color:#fff;text-decoration:none;border-radius:999px;">Share on WhatsApp</a></p>
-       <p style="margin-top:8px;font-size:13px;color:#666;">Or copy your link:<br>
-       <a href="${referralLink}" style="word-break:break-all;">${referralLink}</a></p>
+       <p style="margin-top:8px;font-size:13px;color:#666;">Or copy your link:</p>
+       <p style="word-break:break-all;background:#f5f5f5;border-radius:8px;padding:10px 12px;font-family:monospace;font-size:13px;">${referralLink}</p>
 
        <p style="margin-top:24px;">With love,<br>Faith, Founder — Biggystone Fashion Atelier</p>
      </div>`
