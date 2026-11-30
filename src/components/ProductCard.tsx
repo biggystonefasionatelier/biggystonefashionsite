@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useCart } from "./CartContext";
 import type { Product } from "@/lib/products";
-import { flashSaleUnitPrice, isFlashSaleActive, isFlashSaleEligible } from "@/lib/flashSale";
+import { FLASH_SALE, flashSaleUnitPrice, isFlashSaleActive, isFlashSaleEligible } from "@/lib/flashSale";
 
 export default function ProductCard({ product }: { product: Product }) {
   const { addItem } = useCart();
@@ -33,7 +33,26 @@ export default function ProductCard({ product }: { product: Product }) {
 
   return (
     <div className="group rounded-xl border border-black/10 p-3 transition hover:shadow-md">
-      <div className="aspect-square w-full overflow-hidden rounded-lg bg-neutral-100">
+      <div className="relative aspect-square w-full overflow-hidden rounded-lg bg-neutral-100">
+        {/* Festive corner decoration - shown during the holiday sale window
+            regardless of whether this particular piece is on sale, since
+            it's seasonal dressing rather than a discount flag. There's no
+            standalone "Santa hat" emoji in Unicode, so this is a small
+            hand-drawn one instead. */}
+        {isFlashSaleActive() && (
+          <svg
+            aria-hidden
+            viewBox="0 0 100 100"
+            className="absolute -left-2 -top-2 z-10 h-10 w-10 -rotate-12 drop-shadow"
+          >
+            <path
+              d="M15 85 Q5 60 25 35 Q45 10 85 15 Q90 25 70 30 Q40 35 30 60 Q28 75 35 85 Z"
+              fill="#d6231c"
+            />
+            <circle cx="82" cy="18" r="9" fill="#fff" />
+            <rect x="10" y="78" width="35" height="14" rx="7" fill="#fff" />
+          </svg>
+        )}
         {product.image_url ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -49,12 +68,17 @@ export default function ProductCard({ product }: { product: Product }) {
       </div>
       <p className="mt-3 font-medium">{product.name}</p>
       {onSale ? (
-        <p className="text-sm">
-          <span className="mr-1.5 text-neutral-400 line-through">
-            ₦{product.price.toLocaleString()}
+        <>
+          <span className="inline-block rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
+            {FLASH_SALE.percent}% off
           </span>
-          <span className="font-semibold text-red-600">₦{salePrice.toLocaleString()}</span>
-        </p>
+          <p className="mt-1 text-sm">
+            <span className="mr-1.5 text-neutral-400 line-through">
+              ₦{product.price.toLocaleString()}
+            </span>
+            <span className="font-semibold text-red-600">₦{salePrice.toLocaleString()}</span>
+          </p>
+        </>
       ) : (
         <p className="text-sm text-neutral-500">₦{product.price.toLocaleString()}</p>
       )}

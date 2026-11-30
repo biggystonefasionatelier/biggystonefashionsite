@@ -6,12 +6,13 @@
  * ever change.
  */
 export const FLASH_SALE = {
-  percent: 25,
-  minPrice: 1000, // items priced below this are not discounted
+  label: "Christmas Sale",
+  percent: 20,
+  minPrice: 0, // every product is eligible
   // Africa/Lagos is UTC+1 year-round (no DST), so a fixed +01:00 offset
   // is safe here without needing timezone-conversion logic.
-  start: new Date("2026-09-29T00:00:00+01:00"),
-  end: new Date("2026-10-01T23:59:59+01:00"),
+  start: new Date("2026-11-30T00:00:00+01:00"),
+  end: new Date("2027-01-01T23:59:59+01:00"),
 };
 
 export function isFlashSaleActive(at: Date = new Date()): boolean {

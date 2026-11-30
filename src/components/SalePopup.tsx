@@ -56,11 +56,9 @@ export default function SalePopup() {
         {flashSaleActive ? (
           <>
             <p className="text-xs font-semibold uppercase tracking-wide text-brand-gold">
-              Flash Sale — ends {flashSaleEndLabel()}
+              🎄 {FLASH_SALE.label} — ends {flashSaleEndLabel()}
             </p>
-            <h2 className="mt-1 pr-6 text-lg font-bold">
-              {FLASH_SALE.percent}% off pieces ₦{FLASH_SALE.minPrice.toLocaleString()} and up
-            </h2>
+            <h2 className="mt-1 pr-6 text-lg font-bold">{FLASH_SALE.percent}% off everything</h2>
             <p className="mt-2 text-sm text-neutral-600">
               Prices are already discounted across the shop — no code needed.
             </p>

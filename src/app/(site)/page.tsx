@@ -27,7 +27,7 @@ export default async function HomePage() {
         </h1>
         <p className="mx-auto mt-4 max-w-xl text-brand-gold">
           {flashSaleActive
-            ? `New pieces every month, from ₦1,000 — and right now, ${FLASH_SALE.percent}% off pieces ₦${FLASH_SALE.minPrice.toLocaleString()} and up.`
+            ? `New pieces every month, from ₦1,000 — and right now, ${FLASH_SALE.percent}% off everything for ${FLASH_SALE.label}.`
             : promoActive
               ? `New pieces every month, from ₦1,000 — and right now, ${PROMO.percent}% off everything.`
               : "New pieces every month, from ₦1,000."}
@@ -37,7 +37,7 @@ export default async function HomePage() {
             href="/shop"
             className="rounded-full bg-brand-gold px-6 py-3 text-sm font-medium text-brand-black"
           >
-            {flashSaleActive ? "Shop the Flash Sale" : promoActive ? "Shop the September Sale" : "Shop now"}
+            {flashSaleActive ? `Shop the ${FLASH_SALE.label}` : promoActive ? "Shop the September Sale" : "Shop now"}
           </Link>
           <Link href="/delivery" className="text-sm underline underline-offset-4">
             Unilag? Pick up same-day →
@@ -49,7 +49,7 @@ export default async function HomePage() {
       {flashSaleActive ? (
         <section className="bg-brand-gold-light px-4 py-4 text-center text-sm text-neutral-800">
           <strong>
-            Flash Sale — {FLASH_SALE.percent}% off pieces ₦{FLASH_SALE.minPrice.toLocaleString()}+.
+            🎄 {FLASH_SALE.label} — {FLASH_SALE.percent}% off everything.
           </strong>{" "}
           Prices are already discounted — no code needed. Ends {flashSaleEndLabel()}.
         </section>
