@@ -251,10 +251,10 @@ export async function sendWelcomeEmail(params: {
        </ul>
        <p><a href="${siteUrl}/shop" style="display:inline-block;margin-top:8px;padding:10px 20px;background:#111;color:#f5c453;text-decoration:none;border-radius:999px;">Shop now</a></p>
        <p style="margin-top:24px;font-weight:bold;">Earn while you're at it</p>
-       <p>Share your personal link with friends — you'll get ₦100 credit every time
-       someone new joins using it. Credit lasts 7 days, and you can use whatever's
-       still valid by entering your code (<strong>${params.referralCode}</strong>)
-       as a discount code at checkout.</p>
+       <p>Share your personal link with friends — once someone who joins through
+       it spends ₦10,000 or more with us, you get ₦100 credit. No expiry, and it
+       stacks the more friends you refer — use it anytime by entering your code
+       (<strong>${params.referralCode}</strong>) as a discount code at checkout.</p>
        <p><a href="${whatsappShareHref}" style="display:inline-block;padding:10px 20px;background:#25D366;color:#fff;text-decoration:none;border-radius:999px;">Share on WhatsApp</a></p>
        <p style="margin-top:8px;font-size:13px;color:#666;">Or copy your link:<br>
        <a href="${referralLink}" style="word-break:break-all;">${referralLink}</a></p>
@@ -300,19 +300,22 @@ export async function sendReviewRequestEmail(params: { email: string; name: stri
 }
 
 /**
- * Sent to the referrer the instant someone signs up through their link -
- * this is the only way a referrer finds out a referral actually worked,
- * since there's no account/dashboard for customers to check. Called from
- * src/lib/referral.ts right after a credit is recorded.
+ * Sent to the referrer once someone who joined through their link actually
+ * becomes a paying customer (their first retail order of REFERRAL_MIN_SPEND
+ * or more - see src/lib/referral.ts) - this is the only way a referrer
+ * finds out a referral actually paid off, since there's no account/
+ * dashboard for customers to check. Credits never expire and stack, so the
+ * balance shown here can keep growing the more friends go on to shop.
  */
 export async function sendReferralCreditEmail(params: {
   email: string;
   name: string;
+  referredName: string;
   balance: number;
-  daysLeft: number;
   referralCode: string;
 }): Promise<void> {
   const firstName = params.name.trim().split(" ")[0] || params.name;
+  const referredFirstName = params.referredName.trim().split(" ")[0] || params.referredName;
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://biggystonefashion.com";
   const referralLink = `${siteUrl}/r/${params.referralCode}`;
   const whatsappShareHref = `https://wa.me/?text=${encodeURIComponent(
@@ -321,13 +324,14 @@ export async function sendReferralCreditEmail(params: {
 
   await sendCustomerEmail(
     params.email,
-    `🎉 Someone joined using your link — you've earned ₦100`,
+    `🎉 ${referredFirstName} just shopped with us — you've earned ₦100`,
     `<p>Hi ${firstName},</p>
-     <p>Great news — someone new just signed up using your referral link! You've
-     earned <strong>₦100</strong> credit.</p>
-     <p>Your current balance: <strong>₦${params.balance.toLocaleString()}</strong>
-     — valid for ${params.daysLeft} more day${params.daysLeft === 1 ? "" : "s"}.</p>
-     <p>Use it any time before then by entering your code at checkout:</p>
+     <p>Great news — ${referredFirstName}, who joined using your referral link,
+     just placed a qualifying order! You've earned <strong>₦100</strong> credit.</p>
+     <p>Your current balance: <strong>₦${params.balance.toLocaleString()}</strong> —
+     it never expires, and it keeps stacking every time someone you refer shops
+     with us.</p>
+     <p>Use it any time by entering your code at checkout:</p>
      <p style="font-size:18px;font-weight:bold;letter-spacing:1px;">${params.referralCode}</p>
      <p><a href="${siteUrl}/shop" style="display:inline-block;margin-top:8px;padding:10px 20px;background:#111;color:#f5c453;text-decoration:none;border-radius:999px;">Shop now</a></p>
      <p style="margin-top:20px;">Want more? Keep sharing your link:</p>

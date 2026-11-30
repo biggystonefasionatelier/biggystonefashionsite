@@ -3,7 +3,7 @@ import { signupSchema } from "@/lib/validation";
 import { getDb } from "@/lib/mongodb";
 import { addBrevoContact, sendAdminNotification, sendWelcomeEmail } from "@/lib/brevo";
 import { rateLimit, getClientIp } from "@/lib/rateLimit";
-import { ensureReferralCode, creditReferralIfValid } from "@/lib/referral";
+import { ensureReferralCode, recordReferralIfValid } from "@/lib/referral";
 
 export async function POST(request: Request) {
   // Max 5 signups per IP per 10 minutes - generous for real users, slows
@@ -54,20 +54,20 @@ export async function POST(request: Request) {
     const myReferralCode = await ensureReferralCode(db, email);
 
     // Only welcome brand-new signups - re-submitting the form to update
-    // your birthday/phone shouldn't trigger a second welcome email or a
-    // repeat referral credit for whoever referred them the first time.
-    let referralResult: Awaited<ReturnType<typeof creditReferralIfValid>> = { credited: false };
+    // your birthday/phone shouldn't trigger a second welcome email or
+    // re-link them to a referrer the first signup already recorded.
+    let referralResult: Awaited<ReturnType<typeof recordReferralIfValid>> = { linked: false };
     if (isNewSignup) {
       await sendWelcomeEmail({ email, name, referralCode: myReferralCode });
       if (referralCode) {
-        referralResult = await creditReferralIfValid(db, referralCode, email);
+        referralResult = await recordReferralIfValid(db, referralCode, email);
       }
     }
 
-    const referralLine = referralResult.credited
-      ? `<p>🔗 Referred by <strong>${referralResult.referrerName}</strong> (${referralResult.referrerEmail}) — ₦100 credited to them.</p>`
+    const referralLine = referralResult.linked
+      ? `<p>🔗 Referred by <strong>${referralResult.referrerName}</strong> (${referralResult.referrerEmail}) — they'll get ₦100 once this person spends ₦10,000+.</p>`
       : referralCode
-        ? `<p>🔗 Signed up with a referral code (${referralCode}), but it wasn't valid/credited (expired, unknown, or self-referral).</p>`
+        ? `<p>🔗 Signed up with a referral code (${referralCode}), but it wasn't valid (unknown or self-referral).</p>`
         : "";
 
     await sendAdminNotification(
