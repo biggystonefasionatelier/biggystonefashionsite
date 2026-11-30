@@ -32,27 +32,31 @@ export default function ProductCard({ product }: { product: Product }) {
   }
 
   return (
-    <div className="group rounded-xl border border-black/10 p-3 transition hover:shadow-md">
-      <div className="relative aspect-square w-full overflow-hidden rounded-lg bg-neutral-100">
-        {/* Festive corner decoration - shown during the holiday sale window
-            regardless of whether this particular piece is on sale, since
-            it's seasonal dressing rather than a discount flag. There's no
-            standalone "Santa hat" emoji in Unicode, so this is a small
-            hand-drawn one instead. */}
-        {isFlashSaleActive() && (
-          <svg
-            aria-hidden
-            viewBox="0 0 100 100"
-            className="absolute -left-2 -top-2 z-10 h-10 w-10 -rotate-12 drop-shadow"
-          >
-            <path
-              d="M15 85 Q5 60 25 35 Q45 10 85 15 Q90 25 70 30 Q40 35 30 60 Q28 75 35 85 Z"
-              fill="#d6231c"
-            />
-            <circle cx="82" cy="18" r="9" fill="#fff" />
-            <rect x="10" y="78" width="35" height="14" rx="7" fill="#fff" />
-          </svg>
-        )}
+    <div className="group relative rounded-xl border border-black/10 p-3 transition hover:shadow-md">
+      {/* Festive corner decoration - shown during the holiday sale window
+          regardless of whether this particular piece is on sale, since it's
+          seasonal dressing rather than a discount flag. Sits on the outer
+          card (not inside the image wrapper below), which clips anything
+          positioned past its edge via overflow-hidden - that's what made an
+          earlier version of this barely visible. There's no standalone
+          "Santa hat" emoji in Unicode, so this is a small hand-drawn one. */}
+      {isFlashSaleActive() && (
+        <svg
+          aria-hidden
+          viewBox="0 0 100 100"
+          className="absolute -left-3 -top-3 z-20 h-16 w-16 -rotate-[20deg] drop-shadow-lg"
+        >
+          <path
+            d="M15 85 Q5 60 25 35 Q45 10 85 15 Q90 25 70 30 Q40 35 30 60 Q28 75 35 85 Z"
+            fill="#e21e1e"
+            stroke="#fff"
+            strokeWidth="2"
+          />
+          <circle cx="82" cy="18" r="11" fill="#fff" />
+          <rect x="8" y="76" width="38" height="16" rx="8" fill="#fff" />
+        </svg>
+      )}
+      <div className="aspect-square w-full overflow-hidden rounded-lg bg-neutral-100">
         {product.image_url ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img

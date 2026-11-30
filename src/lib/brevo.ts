@@ -300,6 +300,57 @@ export async function sendReviewRequestEmail(params: { email: string; name: stri
 }
 
 /**
+ * One-off announcement sent to every existing signup explaining the
+ * redesigned referral program (no expiry, credit triggers on the referred
+ * friend's first ₦10,000+ order, credits stack) plus a nudge to shop the
+ * Christmas sale - each with their own personal code already in hand, since
+ * most of this list signed up before the redesign and before this sale
+ * existed. Sent individually (not a Brevo campaign) because the referral
+ * code is different per person. Triggered manually from admin, not on a
+ * schedule - see /api/admin/send-referral-announcement.
+ */
+export async function sendReferralProgramAnnouncementEmail(params: {
+  email: string;
+  name: string;
+  referralCode: string;
+}): Promise<void> {
+  const firstName = params.name.trim().split(" ")[0] || params.name;
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://biggystonefashion.com";
+  const referralLink = `${siteUrl}/r/${params.referralCode}`;
+  const whatsappShareHref = `https://wa.me/?text=${encodeURIComponent(
+    `can you help me get a discount by signing up?\n\n${referralLink}`
+  )}`;
+
+  await sendCustomerEmail(
+    params.email,
+    "🎄 20% off everything + your referral code is worth more now",
+    `<div style="font-family:sans-serif;max-width:480px;margin:0 auto;">
+       <img src="${LOGO_URL}" alt="Biggystone Fashion Atelier" style="height:48px;margin-bottom:16px;">
+       <p>Hi ${firstName},</p>
+       <p><strong>Our Christmas Sale is on</strong> — 20% off everything in the shop,
+       no code needed, through December 12. Prices are already discounted when you browse.</p>
+       <p><a href="${siteUrl}/shop" style="display:inline-block;margin-top:4px;padding:10px 20px;background:#111;color:#f5c453;text-decoration:none;border-radius:999px;">Shop the sale</a></p>
+
+       <p style="margin-top:28px;font-weight:bold;">Your referral code just got better</p>
+       <p>Here's how it works now:</p>
+       <ul>
+         <li>Share your link or code with friends</li>
+         <li>When someone who joins through it places an order of <strong>₦10,000 or more</strong>, you earn <strong>₦100 credit</strong></li>
+         <li>Credit never expires, and it stacks — refer 5 friends who shop, and you've got ₦500 to spend</li>
+         <li>Use it anytime by entering your code as a discount code at checkout</li>
+       </ul>
+       <p>Your code:</p>
+       <p style="font-size:18px;font-weight:bold;letter-spacing:1px;">${params.referralCode}</p>
+       <p><a href="${whatsappShareHref}" style="display:inline-block;padding:10px 20px;background:#25D366;color:#fff;text-decoration:none;border-radius:999px;">Share on WhatsApp</a></p>
+       <p style="margin-top:8px;font-size:13px;color:#666;">Or copy your link:<br>
+       <a href="${referralLink}" style="word-break:break-all;">${referralLink}</a></p>
+
+       <p style="margin-top:24px;">With love,<br>Faith, Founder — Biggystone Fashion Atelier</p>
+     </div>`
+  );
+}
+
+/**
  * Sent to the referrer once someone who joined through their link actually
  * becomes a paying customer (their first retail order of REFERRAL_MIN_SPEND
  * or more - see src/lib/referral.ts) - this is the only way a referrer
