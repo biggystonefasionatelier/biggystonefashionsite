@@ -16,12 +16,32 @@ const CONCURRENCY = 5;
  * referral program plus a Christmas Sale nudge, each with their own
  * referral code (generating one first for any older signup that predates
  * the referral program). Safe to re-run - it just re-sends the same
- * announcement, which is harmless if done again by mistake.
+ * announcement, which is harmless if done again by mistake. An optional
+ * {email} in the body targets just that one signup instead of everyone -
+ * e.g. to resend to someone after a fix, without spamming the whole list
+ * again.
  */
-export async function POST() {
+export async function POST(request: Request) {
+  let targetEmail: string | undefined;
+  try {
+    const body = await request.json();
+    if (typeof body?.email === "string" && body.email.trim()) {
+      targetEmail = body.email.trim();
+    }
+  } catch {
+    // No body (or invalid JSON) just means "send to everyone" - fine.
+  }
+
   try {
     const db = await getDb();
-    const signups = await db.collection<SignupDoc>("email_signups").find({}).toArray();
+    const signups = await db
+      .collection<SignupDoc>("email_signups")
+      .find(targetEmail ? { email: targetEmail } : {})
+      .toArray();
+
+    if (targetEmail && signups.length === 0) {
+      return NextResponse.json({ error: "No signup found with that email" }, { status: 404 });
+    }
 
     let sent = 0;
     let failed = 0;
