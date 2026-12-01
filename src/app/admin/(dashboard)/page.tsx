@@ -13,6 +13,8 @@ type Stats = {
   amountSold: number;
   piecesSold: number;
   soldOutProducts: number;
+  referralCreditOwed: number;
+  referrersOwed: number;
 };
 
 // Orders in these statuses count as sold - paid but not yet marked fulfilled
@@ -24,11 +26,12 @@ export default function AdminOverviewPage() {
 
   useEffect(() => {
     async function load() {
-      const [ordersRes, signupsRes, inquiriesRes, productsRes] = await Promise.all([
+      const [ordersRes, signupsRes, inquiriesRes, productsRes, referralRes] = await Promise.all([
         fetch("/api/admin/orders").then((r) => r.json()),
         fetch("/api/admin/signups").then((r) => r.json()),
         fetch("/api/admin/wholesale-inquiries").then((r) => r.json()),
         fetch("/api/admin/products").then((r) => r.json()),
+        fetch("/api/admin/referral-credits-summary").then((r) => r.json()),
       ]);
 
       // Retail-only - pre-order has its own Overview at /admin/preorder,
@@ -61,6 +64,8 @@ export default function AdminOverviewPage() {
             (sum, o) => sum + o.order_items.reduce((itemSum, i) => itemSum + i.quantity, 0),
             0
           ),
+        referralCreditOwed: referralRes.totalOutstanding ?? 0,
+        referrersOwed: referralRes.referrersOwed ?? 0,
       });
     }
     load();
@@ -77,6 +82,10 @@ export default function AdminOverviewPage() {
         { label: "Wholesale inquiries", value: stats.totalInquiries },
         { label: "Retail products listed", value: stats.totalProducts },
         { label: "Sold out", value: stats.soldOutProducts },
+        {
+          label: `Referral credit owed${stats.referrersOwed ? ` (${stats.referrersOwed} people)` : ""}`,
+          value: `₦${stats.referralCreditOwed.toLocaleString()}`,
+        },
       ]
     : [];
 
