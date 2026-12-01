@@ -5,7 +5,7 @@ import { verifyWebhookSignature } from "@/lib/paystack";
 import { markGiftEligibilityIfQualifying } from "@/lib/loyalty";
 import { BIRTHDAY_DISCOUNT_CODE, markBirthdayDiscountUsed } from "@/lib/discount";
 import { markGiftVoucherUsed } from "@/lib/giftVoucher";
-import { markReferralCreditsUsed, creditReferralOnQualifyingSpend } from "@/lib/referral";
+import { markReferralCreditsUsed, creditReferralForOrder } from "@/lib/referral";
 import { markBrevoBirthdayDiscountUsed, notifyOrderPaid } from "@/lib/brevo";
 import { sendPurchaseConversionEvent } from "@/lib/metaConversions";
 
@@ -102,10 +102,11 @@ export async function POST(request: Request) {
       await markReferralCreditsUsed(db, order.referral_credit_ids, order._id);
     }
 
-    await creditReferralOnQualifyingSpend(db, {
+    await creditReferralForOrder(db, {
       email: order.email,
       orderType: order.order_type,
       total: order.total,
+      orderId: order._id,
     });
 
     await notifyOrderPaid(order);

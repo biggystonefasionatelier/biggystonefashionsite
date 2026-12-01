@@ -224,7 +224,7 @@ export async function sendWelcomeEmail(params: {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://biggystonefashion.com";
   const referralLink = `${siteUrl}/r/${params.referralCode}`;
   const whatsappShareHref = `https://wa.me/?text=${encodeURIComponent(
-    `Check out Biggystone Fashion Atelier! Shop using my link, and if you spend ₦10,000 or more, I earn a little referral reward 😊\n\n${referralLink}`
+    `Check out Biggystone Fashion Atelier! Shop using my link, and I earn 1% of whatever you spend, every time 😊\n\n${referralLink}`
   )}`;
 
   await sendCustomerEmail(
@@ -251,10 +251,10 @@ export async function sendWelcomeEmail(params: {
        </ul>
        <p><a href="${siteUrl}/shop" style="display:inline-block;margin-top:8px;padding:10px 20px;background:#111;color:#f5c453;text-decoration:none;border-radius:999px;">Shop now</a></p>
        <p style="margin-top:24px;font-weight:bold;">Earn while you're at it</p>
-       <p>Share your personal link with friends — once someone who joins through
-       it spends ₦10,000 or more with us, you get ₦100 credit. No expiry, and it
-       stacks the more friends you refer — use it anytime by entering your code
-       (<strong>${params.referralCode}</strong>) as a discount code at checkout.</p>
+       <p>Share your personal link with friends — you'll earn 1% of every order
+       anyone who joins through it ever places with us, for as long as they keep
+       shopping. No expiry, and it stacks — use your balance anytime by entering
+       your code (<strong>${params.referralCode}</strong>) as a discount code at checkout.</p>
        <p><a href="${whatsappShareHref}" style="display:inline-block;padding:10px 20px;background:#25D366;color:#fff;text-decoration:none;border-radius:999px;">Share on WhatsApp</a></p>
        <p style="margin-top:24px;">With love,<br>Faith, Founder — Biggystone Fashion Atelier</p>
      </div>`
@@ -316,7 +316,7 @@ export async function sendReferralProgramAnnouncementEmail(params: {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://biggystonefashion.com";
   const referralLink = `${siteUrl}/r/${params.referralCode}`;
   const whatsappShareHref = `https://wa.me/?text=${encodeURIComponent(
-    `Check out Biggystone Fashion Atelier! Shop using my link, and if you spend ₦10,000 or more, I earn a little referral reward 😊\n\n${referralLink}`
+    `Check out Biggystone Fashion Atelier! Shop using my link, and I earn 1% of whatever you spend, every time 😊\n\n${referralLink}`
   )}`;
 
   await sendCustomerEmail(
@@ -333,9 +333,10 @@ export async function sendReferralProgramAnnouncementEmail(params: {
        <p>Here's how it works now:</p>
        <ul>
          <li>Share your link or code with friends</li>
-         <li>When someone who joins through it places an order of <strong>₦10,000 or more</strong>, you earn <strong>₦100 credit</strong></li>
-         <li>Credit never expires, and it stacks — refer 5 friends who shop, and you've got ₦500 to spend</li>
-         <li>Use it anytime by entering your code as a discount code at checkout</li>
+         <li>Every time someone who joined through it places an order, you earn <strong>1% of what they spent</strong> — ₦10,000 spent earns you ₦100, ₦1,000 earns ₦10, and so on</li>
+         <li>It's not a one-time thing — you keep earning every time they shop again</li>
+         <li>Credit never expires, and it stacks — the more friends shop, the more you build up</li>
+         <li>Use your balance anytime by entering your code as a discount code at checkout</li>
        </ul>
        <p>Your code:</p>
        <p style="font-size:18px;font-weight:bold;letter-spacing:1px;">${params.referralCode}</p>
@@ -347,17 +348,19 @@ export async function sendReferralProgramAnnouncementEmail(params: {
 }
 
 /**
- * Sent to the referrer once someone who joined through their link actually
- * becomes a paying customer (their first retail order of REFERRAL_MIN_SPEND
- * or more - see src/lib/referral.ts) - this is the only way a referrer
- * finds out a referral actually paid off, since there's no account/
+ * Sent to the referrer every time someone they referred pays for a retail
+ * order - not just once. The reward is 1% of that order's total (see
+ * REFERRAL_PERCENT in src/lib/referral.ts), so this can repeat many times
+ * for the same friend as they keep shopping. This is the only way a
+ * referrer finds out a referral paid off, since there's no account/
  * dashboard for customers to check. Credits never expire and stack, so the
- * balance shown here can keep growing the more friends go on to shop.
+ * balance shown here can keep growing indefinitely.
  */
 export async function sendReferralCreditEmail(params: {
   email: string;
   name: string;
   referredName: string;
+  amount: number;
   balance: number;
   referralCode: string;
 }): Promise<void> {
@@ -366,18 +369,19 @@ export async function sendReferralCreditEmail(params: {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://biggystonefashion.com";
   const referralLink = `${siteUrl}/r/${params.referralCode}`;
   const whatsappShareHref = `https://wa.me/?text=${encodeURIComponent(
-    `Check out Biggystone Fashion Atelier! Shop using my link, and if you spend ₦10,000 or more, I earn a little referral reward 😊\n\n${referralLink}`
+    `Check out Biggystone Fashion Atelier! Shop using my link, and I earn 1% of whatever you spend, every time 😊\n\n${referralLink}`
   )}`;
 
   await sendCustomerEmail(
     params.email,
-    `🎉 ${referredFirstName} just shopped with us — you've earned ₦100`,
+    `🎉 ${referredFirstName} just shopped with us — you've earned ₦${params.amount.toLocaleString()}`,
     `<p>Hi ${firstName},</p>
      <p>Great news — ${referredFirstName}, who joined using your referral link,
-     just placed a qualifying order! You've earned <strong>₦100</strong> credit.</p>
+     just placed an order! You've earned <strong>₦${params.amount.toLocaleString()}</strong>
+     (1% of what they spent).</p>
      <p>Your current balance: <strong>₦${params.balance.toLocaleString()}</strong> —
-     it never expires, and it keeps stacking every time someone you refer shops
-     with us.</p>
+     it never expires, and it keeps growing every time ${referredFirstName} (or anyone
+     else you refer) shops with us again.</p>
      <p>Use it any time by entering your code at checkout:</p>
      <p style="font-size:18px;font-weight:bold;letter-spacing:1px;">${params.referralCode}</p>
      <p><a href="${siteUrl}/shop" style="display:inline-block;margin-top:8px;padding:10px 20px;background:#111;color:#f5c453;text-decoration:none;border-radius:999px;">Shop now</a></p>

@@ -7,16 +7,17 @@ import { sendReferralCreditEmail } from "@/lib/brevo";
  * Refer-a-friend rewards: every signup gets a personal code, permanently -
  * there's no expiry on the code itself or on credit earned through it, so
  * it's a standing "refer friends, anytime" program rather than a limited-time
- * push. Sharing it just gets someone in the door though; the ₦100 credit
- * only pays out once that referred person actually becomes a real customer
- * - their first retail order of REFERRAL_MIN_SPEND or more. Credits stack:
- * a referrer with several ₦100 credits can spend more than one in a single
- * order, redeemed by typing their own code in as a discount code at
- * checkout - reusing the existing checkout field rather than a separate
- * "my rewards" page, since there are no customer accounts on this site.
+ * push. A referrer earns REFERRAL_PERCENT of every retail order their
+ * referred friend ever pays for - not a one-time bonus, so it keeps paying
+ * out for as long as that friend keeps shopping (₦10,000 spent = ₦100,
+ * ₦1,000 spent = ₦10, and so on every single time). Credits stack: a
+ * referrer can accumulate many of these and spend as much of the total as
+ * fits a single order, redeemed by typing their own code in as a discount
+ * code at checkout - reusing the existing checkout field rather than a
+ * separate "my rewards" page, since there are no customer accounts on this
+ * site.
  */
-export const REFERRAL_CREDIT_AMOUNT = 100;
-export const REFERRAL_MIN_SPEND = 10000;
+export const REFERRAL_PERCENT = 1;
 const CODE_PREFIX = "REF-";
 
 export type ReferralCreditDoc = {
@@ -24,6 +25,7 @@ export type ReferralCreditDoc = {
   referrer_email: string;
   referred_email: string;
   amount: number;
+  source_order_id: ObjectId | null;
   earned_at: Date;
   used: boolean;
   used_at: Date | null;
@@ -59,14 +61,13 @@ export type ReferralLinkResult =
   | { linked: false };
 
 /**
- * Called at signup time when someone arrives via ?ref=CODE. This only
- * records who referred them (on their own signup record) - it does NOT pay
- * out a credit yet, since the reward is for bringing in a paying customer,
- * not just a signup. The actual credit happens later, in
- * creditReferralOnQualifyingSpend, once this person's first qualifying
- * order goes through. Silently does nothing on any invalid input (unknown
- * code, self-referral) - a wrong referral code should never block someone
- * from signing up.
+ * Called at signup time when someone arrives via ?ref=CODE. This just
+ * records who referred them (permanently, on their own signup record) - it
+ * does NOT pay out anything yet, since the reward is earned from this
+ * person's actual purchases (see creditReferralForOrder), not from signing
+ * up. Silently does nothing on any invalid input (unknown code,
+ * self-referral) - a wrong referral code should never block someone from
+ * signing up.
  */
 export async function recordReferralIfValid(
   db: Db,
@@ -83,52 +84,47 @@ export async function recordReferralIfValid(
     .collection("email_signups")
     .updateOne(
       { email: referredEmail, referred_by_code: { $exists: false } },
-      { $set: { referred_by_code: code, referral_credited: false } }
+      { $set: { referred_by_code: code } }
     );
 
   return { linked: true, referrerName: referrer.name, referrerEmail: referrer.email };
 }
 
 export type ReferralCreditResult =
-  | { credited: true; referrerName: string; referrerEmail: string }
+  | { credited: true; referrerName: string; referrerEmail: string; amount: number }
   | { credited: false };
 
 /**
  * Called right after an order is marked paid (all three "order becomes
  * paid" paths: checkout/verify, the Paystack webhook, and the admin manual
- * mark-paid). If this customer was referred and hasn't already triggered a
- * credit, and this order is a retail order of REFERRAL_MIN_SPEND or more,
- * credits the referrer ₦100 and marks the referred customer so this can
- * only ever fire once per person (not once per qualifying order).
+ * mark-paid). If this customer was ever referred by someone, credits that
+ * referrer REFERRAL_PERCENT of this order's total - every time, for every
+ * retail order this customer ever places, not just their first. Each order
+ * can only trigger this once since it only ever transitions to "paid" once
+ * (enforced by the callers, before this is reached).
  */
-export async function creditReferralOnQualifyingSpend(
+export async function creditReferralForOrder(
   db: Db,
-  params: { email: string; orderType: "retail" | "wholesale"; total: number }
+  params: { email: string; orderType: "retail" | "wholesale"; total: number; orderId: ObjectId }
 ): Promise<ReferralCreditResult> {
-  if (params.orderType !== "retail" || params.total < REFERRAL_MIN_SPEND) {
-    return { credited: false };
-  }
+  if (params.orderType !== "retail") return { credited: false };
+
+  const amount = Math.round((params.total * REFERRAL_PERCENT) / 100);
+  if (amount <= 0) return { credited: false };
 
   const referred = await db
     .collection("email_signups")
-    .findOne({ email: params.email, referred_by_code: { $exists: true }, referral_credited: false });
+    .findOne({ email: params.email, referred_by_code: { $exists: true } });
   if (!referred?.referred_by_code) return { credited: false };
 
   const referrer = await db.collection("email_signups").findOne({ referral_code: referred.referred_by_code });
   if (!referrer || referrer.email === params.email) return { credited: false };
 
-  // Mark credited first (not atomic with the insert below, but this order
-  // matters more than that one): if the email send or anything after fails,
-  // we'd rather risk under-crediting a retry than ever double-credit the
-  // same referred customer from a race between two "order paid" paths.
-  await db
-    .collection("email_signups")
-    .updateOne({ email: params.email, referral_credited: false }, { $set: { referral_credited: true } });
-
   await db.collection<ReferralCreditDoc>("referral_credits").insertOne({
     referrer_email: referrer.email,
     referred_email: params.email,
-    amount: REFERRAL_CREDIT_AMOUNT,
+    amount,
+    source_order_id: params.orderId,
     earned_at: new Date(),
     used: false,
     used_at: null,
@@ -140,11 +136,12 @@ export async function creditReferralOnQualifyingSpend(
     email: referrer.email,
     name: referrer.name,
     referredName: referred.name,
+    amount,
     balance,
     referralCode: referred.referred_by_code,
   });
 
-  return { credited: true, referrerName: referrer.name, referrerEmail: referrer.email };
+  return { credited: true, referrerName: referrer.name, referrerEmail: referrer.email, amount };
 }
 
 export async function getAvailableCredits(db: Db, email: string): Promise<ReferralCreditDoc[]> {

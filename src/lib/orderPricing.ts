@@ -8,11 +8,7 @@ import {
   discountIneligibilityMessage,
 } from "@/lib/discount";
 import { checkGiftVoucherEligibility, giftVoucherIneligibilityMessage } from "@/lib/giftVoucher";
-import {
-  checkReferralCodeEligibility,
-  referralCodeIneligibilityMessage,
-  REFERRAL_CREDIT_AMOUNT,
-} from "@/lib/referral";
+import { checkReferralCodeEligibility, referralCodeIneligibilityMessage } from "@/lib/referral";
 import { calculateBundleDiscount } from "@/lib/bundleDiscount";
 import { PROMO, isPromoActive } from "@/lib/promo";
 import { flashSaleUnitPrice } from "@/lib/flashSale";
@@ -286,19 +282,26 @@ export async function resolveDiscountCode(
       return { ok: false, error: referralCodeIneligibilityMessage(eligibility.reason) };
     }
     const balance = eligibility.credits.reduce((sum, c) => sum + c.amount, 0);
-    // Credits only come in whole ₦100 units, so spend as many as fit both
-    // the order total and the available balance - never partial.
-    const maxAffordable = Math.floor(amountDue / REFERRAL_CREDIT_AMOUNT);
-    const creditsToUse = eligibility.credits.slice(0, Math.min(maxAffordable, eligibility.credits.length));
+    // Credits now come in whatever amount each order earned (1% of that
+    // order's total, so never a round number) rather than a fixed ₦100 unit
+    // - spend whole credits only (never split one), picking as many as fit
+    // without exceeding the order, oldest-earned first.
+    const creditsToUse: typeof eligibility.credits = [];
+    let spendable = 0;
+    for (const credit of eligibility.credits) {
+      if (spendable + credit.amount > amountDue) continue;
+      creditsToUse.push(credit);
+      spendable += credit.amount;
+    }
     if (creditsToUse.length === 0) {
       return {
         ok: false,
-        error: `Your order isn't large enough to use a ₦${REFERRAL_CREDIT_AMOUNT} referral credit yet (you have ₦${balance.toLocaleString()} available).`,
+        error: `Your order isn't large enough to use any of your ₦${balance.toLocaleString()} referral credit yet.`,
       };
     }
     return {
       ok: true,
-      discountAmount: creditsToUse.length * REFERRAL_CREDIT_AMOUNT,
+      discountAmount: spendable,
       appliedDiscountCode: code,
       appliedGiftVoucherCode: null,
       referralCreditIds: creditsToUse.map((c) => c._id.toString()),

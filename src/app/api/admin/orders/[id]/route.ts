@@ -4,7 +4,7 @@ import { z } from "zod";
 import { getDb } from "@/lib/mongodb";
 import { sendPurchaseConversionEvent } from "@/lib/metaConversions";
 import { markGiftEligibilityIfQualifying } from "@/lib/loyalty";
-import { creditReferralOnQualifyingSpend } from "@/lib/referral";
+import { creditReferralForOrder } from "@/lib/referral";
 
 const updateSchema = z
   .object({
@@ -119,10 +119,11 @@ export async function PATCH(
         before.total
       );
 
-      await creditReferralOnQualifyingSpend(db, {
+      await creditReferralForOrder(db, {
         email: before.email,
         orderType: before.order_type,
         total: before.total,
+        orderId: before._id,
       });
     }
 
