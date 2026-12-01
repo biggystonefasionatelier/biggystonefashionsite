@@ -299,13 +299,13 @@ export async function sendReviewRequestEmail(params: { email: string; name: stri
 
 /**
  * One-off announcement sent to every existing signup explaining the
- * redesigned referral program (no expiry, credit triggers on the referred
- * friend's first ₦10,000+ order, credits stack) plus a nudge to shop the
- * Christmas sale - each with their own personal code already in hand, since
- * most of this list signed up before the redesign and before this sale
- * existed. Sent individually (not a Brevo campaign) because the referral
- * code is different per person. Triggered manually from admin, not on a
- * schedule - see /api/admin/send-referral-announcement.
+ * redesigned referral program (no expiry, 1% of every order a referred
+ * friend ever places, repeating, credits stack) plus urgency to shop the
+ * Christmas sale before it ends - each with their own personal code already
+ * in hand, since most of this list signed up before either existed. Sent
+ * individually (not a Brevo campaign) because the referral code is
+ * different per person. Triggered manually from admin, not on a schedule -
+ * see /api/admin/send-referral-announcement.
  */
 export async function sendReferralProgramAnnouncementEmail(params: {
   email: string;
@@ -321,12 +321,14 @@ export async function sendReferralProgramAnnouncementEmail(params: {
 
   await sendCustomerEmail(
     params.email,
-    "🎄 20% off everything + your referral code is worth more now",
+    "🎄 Our Christmas Sale just started (ending soon!) + your referral code just got better",
     `<div style="font-family:sans-serif;max-width:480px;margin:0 auto;">
        <img src="${LOGO_URL}" alt="Biggystone Fashion Atelier" style="height:48px;margin-bottom:16px;">
        <p>Hi ${firstName},</p>
-       <p><strong>Our Christmas Sale is on</strong> — 20% off everything in the shop,
-       no code needed, through December 12. Prices are already discounted when you browse.</p>
+       <p><strong>Our Christmas Sale just started</strong> — 20% off everything in the
+       shop, no code needed. It's only running for a couple of weeks, ending
+       <strong>December 12</strong>, so don't wait too long. Prices are already
+       discounted when you browse.</p>
        <p><a href="${siteUrl}/shop" style="display:inline-block;margin-top:4px;padding:10px 20px;background:#111;color:#f5c453;text-decoration:none;border-radius:999px;">Shop the sale</a></p>
 
        <p style="margin-top:28px;font-weight:bold;">Your referral code just got better</p>
