@@ -36,6 +36,10 @@ export function flashSaleUnitPrice(
   return Math.round(price - (price * FLASH_SALE.percent) / 100);
 }
 
+export function flashSaleDaysRemaining(at: Date = new Date()): number {
+  return Math.max(0, Math.ceil((FLASH_SALE.end.getTime() - at.getTime()) / (24 * 60 * 60 * 1000)));
+}
+
 export function flashSaleEndLabel(): string {
   return new Intl.DateTimeFormat("en-NG", {
     month: "long",

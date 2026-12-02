@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/mongodb";
 import { ensureReferralCode } from "@/lib/referral";
-import { sendReferralProgramAnnouncementEmail } from "@/lib/brevo";
+import { sendReferralProgramAnnouncementEmail, sendSaleReminderEmail } from "@/lib/brevo";
 
 type SignupDoc = { email: string; name: string };
 
@@ -19,17 +19,22 @@ const CONCURRENCY = 5;
  * announcement, which is harmless if done again by mistake. An optional
  * {email} in the body targets just that one signup instead of everyone -
  * e.g. to resend to someone after a fix, without spamming the whole list
- * again.
+ * again. {reminder: true} sends the short days-left/invite-a-friend
+ * follow-up (sendSaleReminderEmail) instead of the full explainer.
  */
 export async function POST(request: Request) {
   let targetEmail: string | undefined;
+  let reminder = false;
   try {
     const body = await request.json();
     if (typeof body?.email === "string" && body.email.trim()) {
       targetEmail = body.email.trim();
     }
+    if (body?.reminder === true) {
+      reminder = true;
+    }
   } catch {
-    // No body (or invalid JSON) just means "send to everyone" - fine.
+    // No body (or invalid JSON) just means "send the full announcement to everyone" - fine.
   }
 
   try {
@@ -51,11 +56,15 @@ export async function POST(request: Request) {
         const signup = signups[next++];
         try {
           const code = await ensureReferralCode(db, signup.email);
-          await sendReferralProgramAnnouncementEmail({
-            email: signup.email,
-            name: signup.name,
-            referralCode: code,
-          });
+          if (reminder) {
+            await sendSaleReminderEmail({ email: signup.email, name: signup.name, referralCode: code });
+          } else {
+            await sendReferralProgramAnnouncementEmail({
+              email: signup.email,
+              name: signup.name,
+              referralCode: code,
+            });
+          }
           sent++;
         } catch (err) {
           console.error("Referral announcement failed for", signup.email, err);

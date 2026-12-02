@@ -4,6 +4,8 @@
  * automations set up in Brevo can pick them up. BREVO_API_KEY never
  * touches the browser - only called from API routes.
  */
+import { FLASH_SALE, flashSaleDaysRemaining } from "@/lib/flashSale";
+
 export async function addBrevoContact(params: {
   email: string;
   name: string;
@@ -344,6 +346,45 @@ export async function sendReferralProgramAnnouncementEmail(params: {
        <p style="font-size:18px;font-weight:bold;letter-spacing:1px;">${params.referralCode}</p>
        <p><a href="${whatsappShareHref}" style="display:inline-block;padding:10px 20px;background:#25D366;color:#fff;text-decoration:none;border-radius:999px;">Share on WhatsApp</a></p>
 
+       <p style="margin-top:24px;">With love,<br>Faith, Founder — Biggystone Fashion Atelier</p>
+     </div>`
+  );
+}
+
+/**
+ * Short follow-up reminder sent a few days after the full announcement
+ * above - just the days-left countdown and a nudge to invite friends,
+ * without re-explaining the whole referral program again. Triggered
+ * manually from admin - see /api/admin/send-referral-announcement with
+ * {reminder: true}.
+ */
+export async function sendSaleReminderEmail(params: {
+  email: string;
+  name: string;
+  referralCode: string;
+}): Promise<void> {
+  const firstName = params.name.trim().split(" ")[0] || params.name;
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://biggystonefashion.com";
+  const referralLink = `${siteUrl}/r/${params.referralCode}`;
+  const daysLeft = flashSaleDaysRemaining();
+  const whatsappShareHref = `https://wa.me/?text=${encodeURIComponent(
+    `Check out Biggystone Fashion Atelier! Shop using my link, and I earn 1% of whatever you spend, every time 😊\n\n${referralLink}`
+  )}`;
+
+  await sendCustomerEmail(
+    params.email,
+    `⏰ ${daysLeft} ${daysLeft === 1 ? "day" : "days"} left in the Christmas Sale`,
+    `<div style="font-family:sans-serif;max-width:480px;margin:0 auto;">
+       <img src="${LOGO_URL}" alt="Biggystone Fashion Atelier" style="height:48px;margin-bottom:16px;">
+       <p>Hi ${firstName},</p>
+       <p>Just a reminder — our Christmas Sale (<strong>${FLASH_SALE.percent}% off everything</strong>,
+       no code needed) ends in <strong>${daysLeft} ${daysLeft === 1 ? "day" : "days"}</strong>.</p>
+       <p><a href="${siteUrl}/shop" style="display:inline-block;margin-top:4px;padding:10px 20px;background:#111;color:#f5c453;text-decoration:none;border-radius:999px;">Shop the sale</a></p>
+       <p style="margin-top:20px;">Know someone who'd love a piece or two? Invite them to shop
+       with your link — you'll earn 1% of whatever they spend, every time they order, for as
+       long as they keep shopping with us.</p>
+       <p style="font-size:18px;font-weight:bold;letter-spacing:1px;">${params.referralCode}</p>
+       <p><a href="${whatsappShareHref}" style="display:inline-block;padding:10px 20px;background:#25D366;color:#fff;text-decoration:none;border-radius:999px;">Invite a friend on WhatsApp</a></p>
        <p style="margin-top:24px;">With love,<br>Faith, Founder — Biggystone Fashion Atelier</p>
      </div>`
   );
