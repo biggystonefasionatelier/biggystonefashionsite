@@ -190,6 +190,57 @@ async function sendCustomerEmail(to: string, subject: string, htmlContent: strin
   }
 }
 
+// Brevo's transactional SMS API wants the number in international format
+// with no leading "+" (e.g. "2348012345678") - Nigerian numbers are
+// collected starting with 0 (e.g. 0801...), so that leading digit is
+// swapped for the 234 country code, same conversion used for the SMS
+// attribute pushed to Brevo contacts in addBrevoContact above.
+function toInternationalPhone(phone: string): string {
+  const trimmed = phone.trim();
+  if (trimmed.startsWith("0")) return `234${trimmed.slice(1)}`;
+  if (trimmed.startsWith("+")) return trimmed.slice(1);
+  return trimmed;
+}
+
+/**
+ * Sends a plain-text SMS via Brevo (POST /v3/transactionalSMS/send) - a
+ * different channel from every other function in this file, which all send
+ * email. Costs real SMS credits per message (unlike email), and the sender
+ * name needs to be one Brevo/your SMS route has approved for your account -
+ * set BREVO_SMS_SENDER to match whatever that is; defaults to "Biggystone"
+ * (fits the 11-character alphanumeric sender limit). Kept plain ASCII (no
+ * naira sign, no emoji) so it stays in the cheaper GSM-7 encoding rather
+ * than forcing Unicode, which halves how many characters fit per segment.
+ */
+async function sendCustomerSms(phone: string, content: string): Promise<void> {
+  const apiKey = process.env.BREVO_API_KEY;
+  if (!apiKey) {
+    console.warn("BREVO_API_KEY not configured - skipping SMS");
+    return;
+  }
+  const sender = process.env.BREVO_SMS_SENDER || "Biggystone";
+
+  const res = await fetch("https://api.brevo.com/v3/transactionalSMS/send", {
+    method: "POST",
+    headers: {
+      "api-key": apiKey,
+      "Content-Type": "application/json",
+      Accept: "application/json",
+    },
+    body: JSON.stringify({
+      sender,
+      recipient: toInternationalPhone(phone),
+      content,
+      type: "transactional",
+    }),
+  });
+
+  if (res.status !== 201) {
+    const body = await res.text();
+    console.error("Customer SMS failed:", res.status, body);
+  }
+}
+
 /**
  * Sends an admin password-reset link. Called from
  * /api/admin/forgot-password, which always responds with the same generic
@@ -387,6 +438,31 @@ export async function sendSaleReminderEmail(params: {
        <p><a href="${whatsappShareHref}" style="display:inline-block;padding:10px 20px;background:#25D366;color:#fff;text-decoration:none;border-radius:999px;">Invite a friend on WhatsApp</a></p>
        <p style="margin-top:24px;">With love,<br>Faith, Founder — Biggystone Fashion Atelier</p>
      </div>`
+  );
+}
+
+/**
+ * SMS version of sendSaleReminderEmail above - same two points (days left,
+ * invite a friend) in one short plain-text message instead of the full
+ * styled email, since SMS is billed per message/segment. Kept to a single
+ * link (the referral link, which still reaches the shop) rather than two
+ * separate URLs, to leave more room before it spills into a second segment.
+ */
+export async function sendSaleReminderSms(params: {
+  phone: string;
+  name: string;
+  referralCode: string;
+}): Promise<void> {
+  const firstName = params.name.trim().split(" ")[0] || params.name;
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://biggystonefashion.com";
+  const referralLink = `${siteUrl}/r/${params.referralCode}`;
+  const daysLeft = flashSaleDaysRemaining();
+
+  await sendCustomerSms(
+    params.phone,
+    `Hi ${firstName}, Biggystone's Xmas Sale (${FLASH_SALE.percent}% off) ends in ${daysLeft} ${
+      daysLeft === 1 ? "day" : "days"
+    }! Invite a friend to shop & earn 1% of what they spend, every time: ${referralLink}`
   );
 }
 
