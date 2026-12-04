@@ -379,6 +379,8 @@ export async function sendSaleReminderEmail(params: {
        <p>Hi ${firstName},</p>
        <p>Just a reminder — our Christmas Sale (<strong>${FLASH_SALE.percent}% off everything</strong>,
        no code needed) ends in <strong>${daysLeft} ${daysLeft === 1 ? "day" : "days"}</strong>.</p>
+       <p>⚡ Pieces are going fast and several designs are already sold out — if you've had
+       your eye on something, now's the time to grab it before it's gone.</p>
        <p><a href="${siteUrl}/shop" style="display:inline-block;margin-top:4px;padding:10px 20px;background:#111;color:#f5c453;text-decoration:none;border-radius:999px;">Shop the sale</a></p>
        <p style="margin-top:20px;">Know someone who'd love a piece or two? Invite them to shop
        with your link — you'll earn 1% of whatever they spend, every time they order, for as
