@@ -38,9 +38,6 @@ export default function ShopBrowser({ products }: { products: Product[] }) {
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   }
 
-  const availableCount = useMemo(() => products.filter((p) => p.stock > 0).length, [products]);
-  const soldOutCount = useMemo(() => products.filter((p) => p.stock <= 0).length, [products]);
-
   const categories = useMemo(() => {
     const set = new Set<string>();
     products.forEach((p) => {
@@ -83,7 +80,7 @@ export default function ShopBrowser({ products }: { products: Product[] }) {
               : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"
           }`}
         >
-          Available ({availableCount})
+          Available
         </button>
         <button
           type="button"
@@ -94,7 +91,7 @@ export default function ShopBrowser({ products }: { products: Product[] }) {
               : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"
           }`}
         >
-          Sold Out ({soldOutCount})
+          Sold Out
         </button>
       </div>
 

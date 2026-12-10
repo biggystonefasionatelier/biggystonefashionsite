@@ -12,6 +12,7 @@ type Stats = {
   inventoryValue: number;
   amountSold: number;
   piecesSold: number;
+  availableProducts: number;
   soldOutProducts: number;
   referralCreditOwed: number;
   referrersOwed: number;
@@ -53,6 +54,7 @@ export default function AdminOverviewPage() {
         totalSignups: (signupsRes.signups ?? []).length,
         totalInquiries: (inquiriesRes.inquiries ?? []).length,
         totalProducts: products.length,
+        availableProducts: products.filter((p) => p.stock > 0).length,
         soldOutProducts: products.filter((p) => p.stock <= 0).length,
         inventoryValue: products.reduce((sum, p) => sum + p.price * p.stock, 0),
         amountSold: orders
@@ -81,6 +83,7 @@ export default function AdminOverviewPage() {
         { label: "Email/birthday signups", value: stats.totalSignups },
         { label: "Wholesale inquiries", value: stats.totalInquiries },
         { label: "Retail products listed", value: stats.totalProducts },
+        { label: "Available", value: stats.availableProducts },
         { label: "Sold out", value: stats.soldOutProducts },
         {
           label: `Referral credit owed${stats.referrersOwed ? ` (${stats.referrersOwed} people)` : ""}`,
