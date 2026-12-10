@@ -373,12 +373,12 @@ export async function sendSaleReminderEmail(params: {
 
   await sendCustomerEmail(
     params.email,
-    `⏰ ${daysLeft} ${daysLeft === 1 ? "day" : "days"} left in the Christmas Sale`,
+    `⏰ Christmas Sale ends Saturday, December 12`,
     `<div style="font-family:sans-serif;max-width:480px;margin:0 auto;">
        <img src="${LOGO_URL}" alt="Biggystone Fashion Atelier" style="height:48px;margin-bottom:16px;">
        <p>Hi ${firstName},</p>
        <p>Just a reminder — our Christmas Sale (<strong>${FLASH_SALE.percent}% off everything</strong>,
-       no code needed) ends in <strong>${daysLeft} ${daysLeft === 1 ? "day" : "days"}</strong>.</p>
+       no code needed) ends this <strong>Saturday, December 12</strong> (<strong>${daysLeft} ${daysLeft === 1 ? "day" : "days"}</strong> left).</p>
        <p>⚡ Pieces are going fast and several designs are already sold out — if you've had
        your eye on something, now's the time to grab it before it's gone.</p>
        <p><a href="${siteUrl}/shop" style="display:inline-block;margin-top:4px;padding:10px 20px;background:#111;color:#f5c453;text-decoration:none;border-radius:999px;">Shop the sale</a></p>
