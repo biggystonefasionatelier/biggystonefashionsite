@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/mongodb";
 import { ensureReferralCode } from "@/lib/referral";
-import { sendReferralProgramAnnouncementEmail, sendSaleReminderEmail } from "@/lib/brevo";
+import {
+  sendReferralProgramAnnouncementEmail,
+  sendSaleReminderEmail,
+  sendHolidayThankYouEmail,
+} from "@/lib/brevo";
 
 type SignupDoc = { email: string; name: string };
 
@@ -21,10 +25,13 @@ const CONCURRENCY = 5;
  * e.g. to resend to someone after a fix, without spamming the whole list
  * again. {reminder: true} sends the short days-left/invite-a-friend
  * follow-up (sendSaleReminderEmail) instead of the full explainer.
+ * {holiday: true} sends the sale-closed thank-you/Merry Christmas message
+ * (sendHolidayThankYouEmail) instead.
  */
 export async function POST(request: Request) {
   let targetEmail: string | undefined;
   let reminder = false;
+  let holiday = false;
   try {
     const body = await request.json();
     if (typeof body?.email === "string" && body.email.trim()) {
@@ -32,6 +39,9 @@ export async function POST(request: Request) {
     }
     if (body?.reminder === true) {
       reminder = true;
+    }
+    if (body?.holiday === true) {
+      holiday = true;
     }
   } catch {
     // No body (or invalid JSON) just means "send the full announcement to everyone" - fine.
@@ -56,7 +66,9 @@ export async function POST(request: Request) {
         const signup = signups[next++];
         try {
           const code = await ensureReferralCode(db, signup.email);
-          if (reminder) {
+          if (holiday) {
+            await sendHolidayThankYouEmail({ email: signup.email, name: signup.name, referralCode: code });
+          } else if (reminder) {
             await sendSaleReminderEmail({ email: signup.email, name: signup.name, referralCode: code });
           } else {
             await sendReferralProgramAnnouncementEmail({

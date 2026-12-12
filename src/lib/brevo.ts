@@ -393,6 +393,43 @@ export async function sendSaleReminderEmail(params: {
 }
 
 /**
+ * One-off send for when the Christmas Sale closes - a thank-you/holiday
+ * greeting rather than a sale pitch, so it deliberately has no urgency
+ * language or "shop now" button. Keeps the referral invite since that
+ * program has no end date and runs year-round.
+ */
+export async function sendHolidayThankYouEmail(params: {
+  email: string;
+  name: string;
+  referralCode: string;
+}): Promise<void> {
+  const firstName = params.name.trim().split(" ")[0] || params.name;
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://biggystonefashion.com";
+  const referralLink = `${siteUrl}/r/${params.referralCode}`;
+  const whatsappShareHref = `https://wa.me/?text=${encodeURIComponent(
+    `Check out Biggystone Fashion Atelier! Shop using my link, and I earn 1% of whatever you spend, every time 😊\n\n${referralLink}`
+  )}`;
+
+  await sendCustomerEmail(
+    params.email,
+    `🎄 Thank you for shopping with us — Merry Christmas!`,
+    `<div style="font-family:sans-serif;max-width:480px;margin:0 auto;">
+       <img src="${LOGO_URL}" alt="Biggystone Fashion Atelier" style="height:48px;margin-bottom:16px;">
+       <p>Hi ${firstName},</p>
+       <p>Our Christmas Sale has now come to an end — thank you so much for shopping, sharing,
+       and being part of Biggystone Fashion Atelier this season. It means a lot to us.</p>
+       <p>Wishing you and your loved ones a very <strong>Merry Christmas</strong> and a
+       <strong>prosperous New Year</strong> ahead. 🎄✨</p>
+       <p style="margin-top:20px;">Your referral link is always open, with no expiry — share it
+       any time and you'll keep earning 1% of whatever your friends spend, every time they order.</p>
+       <p style="font-size:18px;font-weight:bold;letter-spacing:1px;">${params.referralCode}</p>
+       <p><a href="${whatsappShareHref}" style="display:inline-block;padding:10px 20px;background:#25D366;color:#fff;text-decoration:none;border-radius:999px;">Share on WhatsApp</a></p>
+       <p style="margin-top:24px;">With love,<br>Faith, Founder — Biggystone Fashion Atelier</p>
+     </div>`
+  );
+}
+
+/**
  * Sent to the referrer every time someone they referred pays for a retail
  * order - not just once. The reward is 1% of that order's total (see
  * REFERRAL_PERCENT in src/lib/referral.ts), so this can repeat many times
