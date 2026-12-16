@@ -12,7 +12,7 @@ export const FLASH_SALE = {
   // Africa/Lagos is UTC+1 year-round (no DST), so a fixed +01:00 offset
   // is safe here without needing timezone-conversion logic.
   start: new Date("2026-12-16T00:00:00+01:00"),
-  end: new Date("2026-12-31T23:59:59+01:00"),
+  end: new Date("2026-12-17T14:00:00+01:00"),
 };
 
 export function isFlashSaleActive(at: Date = new Date()): boolean {
