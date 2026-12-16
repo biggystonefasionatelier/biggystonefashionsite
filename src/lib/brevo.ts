@@ -4,7 +4,7 @@
  * automations set up in Brevo can pick them up. BREVO_API_KEY never
  * touches the browser - only called from API routes.
  */
-import { FLASH_SALE, flashSaleDaysRemaining } from "@/lib/flashSale";
+import { FLASH_SALE, flashSaleDaysRemaining, flashSaleEndLabel } from "@/lib/flashSale";
 
 export async function addBrevoContact(params: {
   email: string;
@@ -373,12 +373,12 @@ export async function sendSaleReminderEmail(params: {
 
   await sendCustomerEmail(
     params.email,
-    `⏰ Christmas Sale ends Saturday, December 12`,
+    `⏰ Christmas Sale ends ${flashSaleEndLabel()}`,
     `<div style="font-family:sans-serif;max-width:480px;margin:0 auto;">
        <img src="${LOGO_URL}" alt="Biggystone Fashion Atelier" style="height:48px;margin-bottom:16px;">
        <p>Hi ${firstName},</p>
        <p>Just a reminder — our Christmas Sale (<strong>${FLASH_SALE.percent}% off everything</strong>,
-       no code needed) ends this <strong>Saturday, December 12</strong> (<strong>${daysLeft} ${daysLeft === 1 ? "day" : "days"}</strong> left).</p>
+       no code needed) ends <strong>${flashSaleEndLabel()}</strong> (<strong>${daysLeft} ${daysLeft === 1 ? "day" : "days"}</strong> left).</p>
        <p>⚡ Pieces are going fast and several designs are already sold out — if you've had
        your eye on something, now's the time to grab it before it's gone.</p>
        <p><a href="${siteUrl}/shop" style="display:inline-block;margin-top:4px;padding:10px 20px;background:#111;color:#f5c453;text-decoration:none;border-radius:999px;">Shop the sale</a></p>
